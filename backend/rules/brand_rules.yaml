@@ -1,0 +1,70 @@
+# Brand Compliance Rules
+# Deterministic, versioned brand guidelines
+
+acme_corp:
+  version: "1.0"
+  logo:
+    min_padding: 20  # pixels
+    min_width: 100
+    min_height: 50
+    max_width: 400
+    allowed_backgrounds:
+      - "#FFFFFF"
+      - "#F5F5F5"
+  
+  typography:
+    approved_fonts:
+      - "Inter"
+      - "Roboto"
+      - "Open Sans"
+    min_font_size: 12
+    max_font_size: 72
+    line_height_ratio: 1.5
+    heading_font: "Inter"
+    body_font: "Roboto"
+  
+  colors:
+    palette:
+      - "#E74C3C"  # Primary Red
+      - "#C0392B"  # Dark Red
+      - "#2C3E50"  # Dark Blue
+      - "#ECF0F1"  # Light Gray
+      - "#FFFFFF"  # White
+      - "#000000"  # Black
+    primary: "#E74C3C"
+    secondary: "#2C3E50"
+    accent: "#C0392B"
+  
+  spacing:
+    base_unit: 8  # All spacing should be multiples of 8
+    min_margin: 16
+    min_padding: 8
+  
+  layout:
+    max_content_width: 1200
+    grid_columns: 12
+    gutter_width: 24
+
+tech_startup:
+  version: "1.0"
+  logo:
+    min_padding: 30
+    min_width: 120
+    min_height: 60
+  
+  typography:
+    approved_fonts:
+      - "SF Pro Display"
+      - "Helvetica Neue"
+      - "Arial"
+    min_font_size: 14
+    max_font_size: 64
+  
+  colors:
+    palette:
+      - "#007AFF"  # Primary Blue
+      - "#5856D6"  # Purple
+      - "#34C759"  # Green
+      - "#FF3B30"  # Red
+      - "#FFFFFF"
+      - "#000000"

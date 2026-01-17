@@ -1,0 +1,414 @@
+// 🛡️ COMPLETELY REDESIGNED RULE MANAGER - NO JSON EDITING!
+import React, { useState, useEffect } from 'react';
+
+const API_BASE_URL = 'http://localhost:8000';
+
+// Pre-defined rule configurations by category (NO JSON EDITING!)
+const RULE_CONFIGS = {
+  'logo': {
+    name: '🎨 Logo',
+    fields: [
+      { name: 'min_width', label: 'Minimum Width (px)', type: 'number', default: 100 },
+      { name: 'min_height', label: 'Minimum Height (px)', type: 'number', default: 100 },
+      { name: 'max_width', label: 'Maximum Width (px)', type: 'number', default: 500 },
+      { name: 'max_height', label: 'Maximum Height (px)', type: 'number', default: 500 },
+      { name: 'required_formats', label: 'Required Formats (comma-separated)', type: 'text', default: 'png,svg' },
+      { name: 'maintain_aspect_ratio', label: 'Maintain Aspect Ratio', type: 'checkbox', default: true }
+    ]
+  },
+  'typography': {
+    name: '✍️ Typography',
+    fields: [
+      { name: 'allowed_fonts', label: 'Allowed Fonts (comma-separated)', type: 'text', default: 'Arial,Helvetica,Roboto' },
+      { name: 'min_font_size', label: 'Minimum Font Size (px)', type: 'number', default: 12 },
+      { name: 'max_font_size', label: 'Maximum Font Size (px)', type: 'number', default: 72 },
+      { name: 'allow_bold', label: 'Allow Bold Text', type: 'checkbox', default: true },
+      { name: 'allow_italic', label: 'Allow Italic Text', type: 'checkbox', default: true },
+      { name: 'line_height_min', label: 'Minimum Line Height', type: 'number', default: 1.2, step: 0.1 }
+    ]
+  },
+  'colors': {
+    name: '🎨 Colors',
+    fields: [
+      { name: 'primary_color', label: 'Primary Brand Color (hex)', type: 'color', default: '#4A90E2' },
+      { name: 'secondary_color', label: 'Secondary Color (hex)', type: 'color', default: '#50C878' },
+      { name: 'accent_color', label: 'Accent Color (hex)', type: 'color', default: '#E74C3C' },
+      { name: 'allowed_colors', label: 'Additional Allowed Colors (comma-separated hex)', type: 'text', default: '#000000,#FFFFFF' },
+      { name: 'contrast_ratio', label: 'Minimum Contrast Ratio', type: 'number', default: 4.5, step: 0.1 },
+      { name: 'require_accessibility', label: 'Require WCAG Accessibility', type: 'checkbox', default: true }
+    ]
+  },
+  'spacing': {
+    name: '📏 Spacing & Layout',
+    fields: [
+      { name: 'min_margin', label: 'Minimum Margin (px)', type: 'number', default: 10 },
+      { name: 'min_padding', label: 'Minimum Padding (px)', type: 'number', default: 10 },
+      { name: 'grid_size', label: 'Grid Size (px)', type: 'number', default: 8 },
+      { name: 'max_width', label: 'Maximum Content Width (px)', type: 'number', default: 1200 },
+      { name: 'align_to_grid', label: 'Align Elements to Grid', type: 'checkbox', default: true }
+    ]
+  },
+  'imagery': {
+    name: '🖼️ Images & Media',
+    fields: [
+      { name: 'min_resolution_width', label: 'Minimum Width (px)', type: 'number', default: 800 },
+      { name: 'min_resolution_height', label: 'Minimum Height (px)', type: 'number', default: 600 },
+      { name: 'max_file_size_mb', label: 'Maximum File Size (MB)', type: 'number', default: 5 },
+      { name: 'allowed_formats', label: 'Allowed Formats (comma-separated)', type: 'text', default: 'jpg,png,webp' },
+      { name: 'require_alt_text', label: 'Require Alt Text', type: 'checkbox', default: true },
+      { name: 'min_dpi', label: 'Minimum DPI', type: 'number', default: 72 }
+    ]
+  },
+  'accessibility': {
+    name: '♿ Accessibility',
+    fields: [
+      { name: 'min_contrast_ratio', label: 'Minimum Contrast Ratio', type: 'number', default: 4.5, step: 0.1 },
+      { name: 'min_touch_target_size', label: 'Minimum Touch Target (px)', type: 'number', default: 44 },
+      { name: 'require_alt_text', label: 'Require Alt Text for Images', type: 'checkbox', default: true },
+      { name: 'require_aria_labels', label: 'Require ARIA Labels', type: 'checkbox', default: true },
+      { name: 'support_screen_readers', label: 'Screen Reader Support', type: 'checkbox', default: true }
+    ]
+  }
+};
+
+const SEVERITY_LEVELS = [
+  { value: 'low', label: '🟢 Low', color: '#50C878' },
+  { value: 'medium', label: '🟡 Medium', color: '#F39C12' },
+  { value: 'high', label: '🟠 High', color: '#E67E22' },
+  { value: 'critical', label: '🔴 Critical', color: '#E74C3C' }
+];
+
+export default function RuleManager() {
+  const [rules, setRules] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [brandId, setBrandId] = useState('acme-corp');
+
+  // Form state
+  const [selectedCategory, setSelectedCategory] = useState('logo');
+  const [ruleName, setRuleName] = useState('');
+  const [severity, setSeverity] = useState('medium');
+  const [formValues, setFormValues] = useState({});
+
+  useEffect(() => {
+    loadRules();
+  }, [brandId]);
+
+  useEffect(() => {
+    // Initialize form values when category changes
+    const config = RULE_CONFIGS[selectedCategory];
+    const defaults = {};
+    config.fields.forEach(field => {
+      defaults[field.name] = field.default;
+    });
+    setFormValues(defaults);
+  }, [selectedCategory]);
+
+  const loadRules = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/rules/${brandId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setRules(data.rules || []);
+      }
+    } catch (err) {
+      console.error('Failed to load rules:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createRule = async () => {
+    if (!ruleName.trim()) {
+      alert('Please enter a rule name!');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/rules`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brand_id: brandId,
+          rule_category: selectedCategory,
+          rule_name: ruleName,
+          severity: severity,
+          rule_config: formValues,
+          enabled: true
+        })
+      });
+
+      if (response.ok) {
+        await loadRules();
+        setShowForm(false);
+        setRuleName('');
+        alert('✅ Rule created successfully!');
+      } else {
+        throw new Error('Failed to create rule');
+      }
+    } catch (err) {
+      alert(`❌ Error: ${err.message}`);
+    }
+  };
+
+  const deleteRule = async (ruleId) => {
+    if (!confirm('Are you sure you want to delete this rule?')) return;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/rules/${ruleId}`, {
+        method: 'DELETE'
+      });
+
+      if (response.ok) {
+        await loadRules();
+        alert('✅ Rule deleted!');
+      }
+    } catch (err) {
+      alert(`❌ Error: ${err.message}`);
+    }
+  };
+
+  const toggleRule = async (rule) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/rules/${rule.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...rule,
+          enabled: !rule.enabled
+        })
+      });
+
+      if (response.ok) {
+        await loadRules();
+      }
+    } catch (err) {
+      alert(`❌ Error: ${err.message}`);
+    }
+  };
+
+  const renderField = (field) => {
+    const value = formValues[field.name] ?? field.default;
+
+    switch (field.type) {
+      case 'number':
+        return (
+          <input
+            type="number"
+            value={value}
+            step={field.step || 1}
+            onChange={(e) => setFormValues({ ...formValues, [field.name]: parseFloat(e.target.value) })}
+          />
+        );
+      case 'text':
+        return (
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
+            placeholder={field.default}
+          />
+        );
+      case 'color':
+        return (
+          <div className="color-input">
+            <input
+              type="color"
+              value={value}
+              onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
+            />
+            <input
+              type="text"
+              value={value}
+              onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })}
+              placeholder="#RRGGBB"
+            />
+          </div>
+        );
+      case 'checkbox':
+        return (
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={value}
+              onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.checked })}
+            />
+            <span>{value ? 'Yes' : 'No'}</span>
+          </label>
+        );
+      default:
+        return <input type="text" value={value} onChange={(e) => setFormValues({ ...formValues, [field.name]: e.target.value })} />;
+    }
+  };
+
+  return (
+    <div className="rule-manager-advanced">
+      <div className="manager-header">
+        <div>
+          <h2>🛡️ Rule Manager</h2>
+          <p className="subtitle">Create and manage compliance rules - NO JSON EDITING!</p>
+        </div>
+        <div className="header-actions">
+          <div className="brand-selector">
+            <label>Brand:</label>
+            <input
+              type="text"
+              value={brandId}
+              onChange={(e) => setBrandId(e.target.value)}
+              placeholder="e.g., acme-corp"
+            />
+          </div>
+          <button onClick={() => setShowForm(!showForm)} className="btn-primary">
+            {showForm ? '❌ Cancel' : '➕ Create New Rule'}
+          </button>
+        </div>
+      </div>
+
+      {/* CREATE RULE FORM */}
+      {showForm && (
+        <div className="rule-form-advanced">
+          <h3>Create New Compliance Rule</h3>
+
+          {/* STEP 1: SELECT CATEGORY */}
+          <div className="form-section">
+            <label className="section-label">Step 1: Select Rule Category</label>
+            <div className="category-selector">
+              {Object.entries(RULE_CONFIGS).map(([key, config]) => (
+                <button
+                  key={key}
+                  className={`category-btn ${selectedCategory === key ? 'selected' : ''}`}
+                  onClick={() => setSelectedCategory(key)}
+                >
+                  {config.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* STEP 2: RULE NAME */}
+          <div className="form-section">
+            <label className="section-label">Step 2: Rule Name</label>
+            <input
+              type="text"
+              value={ruleName}
+              onChange={(e) => setRuleName(e.target.value)}
+              placeholder="e.g., Minimum logo size requirement"
+              className="rule-name-input"
+            />
+          </div>
+
+          {/* STEP 3: SEVERITY */}
+          <div className="form-section">
+            <label className="section-label">Step 3: Severity Level</label>
+            <div className="severity-selector">
+              {SEVERITY_LEVELS.map(level => (
+                <button
+                  key={level.value}
+                  className={`severity-btn ${severity === level.value ? 'selected' : ''}`}
+                  onClick={() => setSeverity(level.value)}
+                  style={{
+                    borderColor: severity === level.value ? level.color : '#ddd',
+                    backgroundColor: severity === level.value ? `${level.color}20` : 'white'
+                  }}
+                >
+                  {level.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* STEP 4: CONFIGURATION FIELDS */}
+          <div className="form-section">
+            <label className="section-label">Step 4: Configure Rule Parameters</label>
+            <p className="helper-text">
+              No JSON needed! Just fill in the form fields below:
+            </p>
+            <div className="config-fields">
+              {RULE_CONFIGS[selectedCategory].fields.map(field => (
+                <div key={field.name} className="field-row">
+                  <label>{field.label}</label>
+                  {renderField(field)}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* CREATE BUTTON */}
+          <div className="form-actions">
+            <button onClick={createRule} className="btn-success">
+              ✅ Create Rule
+            </button>
+            <button onClick={() => setShowForm(false)} className="btn-secondary">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* EXISTING RULES LIST */}
+      <div className="rules-section">
+        <h3>Existing Rules ({rules.length})</h3>
+        {loading ? (
+          <div className="loading">⏳ Loading rules...</div>
+        ) : rules.length === 0 ? (
+          <div className="empty-state">
+            <p>📭 No rules yet! Create your first rule above.</p>
+          </div>
+        ) : (
+          <div className="rules-grid">
+            {rules.map(rule => (
+              <div key={rule.id} className={`rule-card ${!rule.enabled ? 'disabled' : ''}`}>
+                <div className="rule-header">
+                  <div>
+                    <h4>{rule.rule_name}</h4>
+                    <span className="rule-category">
+                      {RULE_CONFIGS[rule.rule_category]?.name || rule.rule_category}
+                    </span>
+                  </div>
+                  <span
+                    className="severity-badge"
+                    style={{
+                      backgroundColor: SEVERITY_LEVELS.find(s => s.value === rule.severity)?.color || '#gray'
+                    }}
+                  >
+                    {rule.severity.toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="rule-config-preview">
+                  <strong>Configuration:</strong>
+                  <ul>
+                    {Object.entries(rule.rule_config || {}).slice(0, 3).map(([key, value]) => (
+                      <li key={key}>
+                        <span className="config-key">{key}:</span>
+                        <span className="config-value">{String(value)}</span>
+                      </li>
+                    ))}
+                    {Object.keys(rule.rule_config || {}).length > 3 && (
+                      <li className="more-configs">
+                        +{Object.keys(rule.rule_config).length - 3} more...
+                      </li>
+                    )}
+                  </ul>
+                </div>
+
+                <div className="rule-actions">
+                  <button
+                    onClick={() => toggleRule(rule)}
+                    className={`btn-toggle ${rule.enabled ? 'enabled' : 'disabled'}`}
+                  >
+                    {rule.enabled ? '✓ Enabled' : '✗ Disabled'}
+                  </button>
+                  <button onClick={() => deleteRule(rule.id)} className="btn-delete">
+                    🗑️ Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

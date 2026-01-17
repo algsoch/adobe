@@ -1,0 +1,86 @@
+{
+  "brand_id": "acme-corp",
+  "brand_name": "Acme Corporation",
+  "version": "2.1.0",
+  "created_at": "2024-01-15T00:00:00Z",
+  "updated_at": "2026-01-16T00:00:00Z",
+  
+  "logo": {
+    "minimum_padding": 20,
+    "size_constraints": {
+      "min_width": 80,
+      "max_width": 200,
+      "min_height": 40,
+      "max_height": 100
+    },
+    "allowed_positions": [
+      {"x": 50, "y": 50, "name": "top-left"},
+      {"x": 950, "y": 50, "name": "top-right"},
+      {"x": 500, "y": 50, "name": "top-center"}
+    ]
+  },
+  
+  "typography": {
+    "allowed_fonts": [
+      "Helvetica",
+      "Arial",
+      "Open Sans",
+      "Roboto"
+    ],
+    "size_scale": [48, 36, 24, 18, 16, 14, 12],
+    "line_height_ratio": 1.5,
+    "prohibited_words": [
+      "cheap",
+      "discount",
+      "limited time only",
+      "act now",
+      "free"
+    ]
+  },
+  
+  "colors": {
+    "palette": [
+      "#E74C3C",
+      "#C0392B",
+      "#2C3E50",
+      "#34495E",
+      "#ECF0F1",
+      "#BDC3C7",
+      "#FFFFFF",
+      "#000000"
+    ],
+    "backgrounds": [
+      "#FFFFFF",
+      "#ECF0F1",
+      "#2C3E50"
+    ],
+    "accessibility": {
+      "minimum_contrast_ratio": 4.5
+    }
+  },
+  
+  "images": {
+    "min_resolution": {
+      "width": 800,
+      "height": 600
+    },
+    "allowed_formats": ["jpg", "png", "webp"],
+    "max_file_size_mb": 5
+  },
+  
+  "layout": {
+    "minimum_spacing": 15,
+    "grid_columns": 12,
+    "gutter": 20,
+    "margin": 40
+  },
+  
+  "brand_voice": "Professional, trustworthy, and innovative. We speak with confidence but remain approachable. Avoid hype, excessive punctuation, and urgency tactics.",
+  
+  "content_guidelines": {
+    "max_heading_length": 80,
+    "max_body_length": 300,
+    "tone": "professional",
+    "avoid_all_caps": true
+  }
+}

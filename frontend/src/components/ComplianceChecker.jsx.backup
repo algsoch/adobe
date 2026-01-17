@@ -1,0 +1,160 @@
+import { useState } from 'react';
+import api from '../services/api';
+import '../styles/ComplianceChecker.css';
+
+function ComplianceChecker({ onResultsReceived }) {
+  const [designId, setDesignId] = useState('');
+  const [brandId, setBrandId] = useState('acme-corp');
+  const [userId, setUserId] = useState('');
+  const [elementsJson, setElementsJson] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const elements = JSON.parse(elementsJson);
+      
+      const result = await api.checkCompliance({
+        design_id: designId || `design_${Date.now()}`,
+        brand_id: brandId,
+        user_id: userId || 'web-user',
+        elements
+      });
+
+      onResultsReceived(result);
+    } catch (err) {
+      if (err instanceof SyntaxError) {
+        setError('Invalid JSON format. Please check your elements data.');
+      } else {
+        setError(err.message || 'Failed to check compliance');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadExample = () => {
+    setDesignId('example-design');
+    setUserId('demo-user');
+    setElementsJson(JSON.stringify([
+      {
+        element_id: 'text_1',
+        type: 'text',
+        font: 'Helvetica',
+        font_size: 24,
+        color: '#E74C3C',
+        content: 'Welcome to our professional services'
+      },
+      {
+        element_id: 'logo_1',
+        type: 'logo',
+        position: { x: 50, y: 50 },
+        size: { width: 150, height: 75 },
+        padding: { top: 20, right: 20, bottom: 20, left: 20 }
+      }
+    ], null, 2));
+  };
+
+  return (
+    <div className="compliance-checker">
+      <div className="checker-header">
+        <h2>Design Compliance Check</h2>
+        <p>Validate your design against brand guidelines</p>
+      </div>
+
+      <form className="checker-form" onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label className="form-label" htmlFor="design-id">
+            Design ID
+          </label>
+          <input
+            id="design-id"
+            type="text"
+            className="form-input"
+            value={designId}
+            onChange={(e) => setDesignId(e.target.value)}
+            placeholder="Auto-generated if empty"
+          />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="brand-id">
+            Brand *
+          </label>
+          <select
+            id="brand-id"
+            className="form-select"
+            value={brandId}
+            onChange={(e) => setBrandId(e.target.value)}
+            required
+          >
+            <option value="acme-corp">Acme Corporation</option>
+          </select>
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="user-id">
+            User ID
+          </label>
+          <input
+            id="user-id"
+            type="text"
+            className="form-input"
+            value={userId}
+            onChange={(e) => setUserId(e.target.value)}
+            placeholder="Optional"
+          />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="elements">
+            Design Elements (JSON) *
+          </label>
+          <textarea
+            id="elements"
+            className="form-input form-textarea"
+            value={elementsJson}
+            onChange={(e) => setElementsJson(e.target.value)}
+            placeholder='[{"element_id":"text_1","type":"text","font":"Helvetica",...}]'
+            required
+          />
+        </div>
+
+        {error && (
+          <div className="error-message">{error}</div>
+        )}
+
+        <div className="form-actions">
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={loadExample}
+            disabled={loading}
+          >
+            Load Example
+          </button>
+          <button
+            type="submit"
+            className="button-primary"
+            disabled={loading}
+          >
+            {loading ? 'Checking...' : 'Check Compliance'}
+          </button>
+        </div>
+
+        {loading && (
+          <div className="loading-state">
+            <div className="spinner" />
+            <span>Validating design...</span>
+          </div>
+        )}
+      </form>
+    </div>
+  );
+}
+
+export default ComplianceChecker;

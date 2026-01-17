@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brand Compliance</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #4285f4 0%, #34a853 100%);
+      color: white;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    h1 { font-size: 2em; margin-bottom: 1em; }
+    .feature-box {
+      background: white;
+      color: #333;
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .feature-box h3 {
+      color: #4285f4;
+      margin-top: 0;
+    }
+    .button {
+      display: inline-block;
+      padding: 15px 30px;
+      background: white;
+      color: #4285f4;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      margin: 10px;
+      transition: transform 0.2s;
+    }
+    .button:hover {
+      transform: translateY(-2px);
+    }
+    .status {
+      background: rgba(255,255,255,0.2);
+      padding: 10px;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎨 Brand Compliance Checker</h1>
+    
+    <div class="status">
+      <p>✅ Add-on Successfully Loaded</p>
+      <p><strong>Backend:</strong> <span id="backend-status">Checking...</span></p>
+    </div>
+
+    <div class="feature-box">
+      <h3>🔍 Compliance Check</h3>
+      <p>Validate your designs against brand guidelines with AI-powered insights</p>
+      <a href="http://localhost:5173" target="_blank" class="button">Open Checker →</a>
+    </div>
+
+    <div class="feature-box">
+      <h3>📊 Features</h3>
+      <ul style="text-align: left;">
+        <li>✅ Real-time brand compliance validation</li>
+        <li>🤖 AI-powered design insights</li>
+        <li>🔧 Auto-fix suggestions</li>
+        <li>📈 Analytics dashboard</li>
+        <li>📦 Batch processing</li>
+      </ul>
+    </div>
+
+    <div class="feature-box">
+      <h3>🚀 Quick Start</h3>
+      <p>Click "Open Checker" to launch the full compliance system in a new window</p>
+      <p style="margin-top:10px;"><a href="https://youtu.be/3J0DW5JwJxo" target="_blank" class="button">▶ Watch Demo</a></p>
+    </div>
+  </div>
+
+  <script>
+    // Check backend status
+    fetch('http://localhost:8000/health')
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('backend-status').textContent = '✅ Running';
+      })
+      .catch(() => {
+        document.getElementById('backend-status').textContent = '⚠️ Check http://localhost:8000';
+      });
+  </script>
+</body>
+</html>

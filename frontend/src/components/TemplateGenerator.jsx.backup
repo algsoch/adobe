@@ -1,0 +1,362 @@
+// 🎨 COMPLETELY REDESIGNED ADVANCED TEMPLATE GENERATOR
+import React, { useState } from 'react';
+import { formatProcessingTime } from '../utils/formatters';
+
+const API_BASE_URL = 'http://localhost:8000';
+
+const TEMPLATE_TYPES = {
+  'social_media': {
+    name: '📱 Social Media',
+    description: 'Instagram, Facebook, Twitter posts',
+    icon: '📱',
+    examples: ['Instagram Story', 'Facebook Post', 'Twitter Card', 'LinkedIn Banner']
+  },
+  'presentation': {
+    name: '📊 Presentation',
+    description: 'Slide decks and presentations',
+    icon: '📊',
+    examples: ['Title Slide', 'Content Slide', 'Thank You Slide', 'Data Visualization']
+  },
+  'document': {
+    name: '📄 Document',
+    description: 'Reports and documents',
+    icon: '📄',
+    examples: ['Report Cover', 'Document Page', 'Letterhead', 'Invoice Template']
+  },
+  'marketing': {
+    name: '🎯 Marketing',
+    description: 'Flyers, banners, ads',
+    icon: '🎯',
+    examples: ['Flyer', 'Banner Ad', 'Email Header', 'Business Card']
+  },
+  'web': {
+    name: '🌐 Web',
+    description: 'Website components',
+    icon: '🌐',
+    examples: ['Hero Section', 'Card Component', 'Footer', 'Navigation Bar']
+  }
+};
+
+const INDUSTRIES = [
+  { value: 'technology', label: '💻 Technology', color: '#4A90E2' },
+  { value: 'finance', label: '💰 Finance', color: '#50C878' },
+  { value: 'healthcare', label: '🏥 Healthcare', color: '#E74C3C' },
+  { value: 'education', label: '📚 Education', color: '#F39C12' },
+  { value: 'retail', label: '🛍️ Retail', color: '#9B59B6' },
+  { value: 'food', label: '🍕 Food & Beverage', color: '#E67E22' },
+  { value: 'entertainment', label: '🎬 Entertainment', color: '#E91E63' },
+  { value: 'real_estate', label: '🏠 Real Estate', color: '#16A085' }
+];
+
+export default function TemplateGenerator() {
+  const [selectedType, setSelectedType] = useState('social_media');
+  const [selectedIndustry, setSelectedIndustry] = useState('technology');
+  const [brandId, setBrandId] = useState('acme-corp');
+  const [requirements, setRequirements] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [template, setTemplate] = useState(null);
+  const [error, setError] = useState('');
+  const [applyingTemplate, setApplyingTemplate] = useState(false);
+
+  const generateTemplate = async () => {
+    setLoading(true);
+    setError('');
+    setTemplate(null);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/templates/generate-advanced`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brand_id: brandId,
+          template_type: selectedType,
+          industry: selectedIndustry,
+          requirements: requirements || undefined
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to generate template: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      setTemplate(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const useTemplate = async () => {
+    if (!template || !template.elements || template.elements.length === 0) {
+      alert('No template elements to use!');
+      return;
+    }
+
+    setApplyingTemplate(true);
+    try {
+      // Apply template by running compliance check
+      const response = await fetch(`${API_BASE_URL}/api/v1/compliance/check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          design_id: `template-applied-${Date.now()}`,
+          brand_id: brandId,
+          user_id: 'current-user',
+          elements: template.elements
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to apply template');
+      }
+
+      const result = await response.json();
+      
+      alert(`✅ Template Applied Successfully!\n\n` +
+            `Compliance Score: ${result.compliance_score}%\n` +
+            `Status: ${result.status}\n` +
+            `Processing Time: ${formatProcessingTime(result.processing_time_ms)}\n\n` +
+            `${result.violations?.length || 0} violations found.\n\n` +
+            `Check the Compliance Check tab for full results!`);
+      
+    } catch (err) {
+      alert(`❌ Failed to apply template: ${err.message}`);
+    } finally {
+      setApplyingTemplate(false);
+    }
+  };
+
+  const downloadJSON = () => {
+    if (!template) return;
+    
+    const dataStr = JSON.stringify(template, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `template-${template.template_id}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="template-generator-advanced">
+      <div className="generator-header">
+        <h2>🤖 AI Template Generator</h2>
+        <p className="subtitle">
+          {template?.ollama_powered ? '⚡ Powered by Ollama AI' : '🔮 Advanced Template Creation'}
+        </p>
+      </div>
+
+      {/* STEP 1: SELECT TEMPLATE TYPE */}
+      <section className="generation-section">
+        <h3>Step 1: Choose Template Type</h3>
+        <div className="template-type-grid">
+          {Object.entries(TEMPLATE_TYPES).map(([key, type]) => (
+            <button
+              key={key}
+              className={`template-type-card ${selectedType === key ? 'selected' : ''}`}
+              onClick={() => setSelectedType(key)}
+            >
+              <span className="type-icon">{type.icon}</span>
+              <h4>{type.name}</h4>
+              <p className="type-desc">{type.description}</p>
+              {selectedType === key && (
+                <div className="examples">
+                  {type.examples.slice(0, 2).map((ex, i) => (
+                    <span key={i} className="example-tag">{ex}</span>
+                  ))}
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* STEP 2: SELECT INDUSTRY */}
+      <section className="generation-section">
+        <h3>Step 2: Select Industry</h3>
+        <div className="industry-grid">
+          {INDUSTRIES.map(industry => (
+            <button
+              key={industry.value}
+              className={`industry-card ${selectedIndustry === industry.value ? 'selected' : ''}`}
+              onClick={() => setSelectedIndustry(industry.value)}
+              style={{
+                borderColor: selectedIndustry === industry.value ? industry.color : '#ddd'
+              }}
+            >
+              <span className="industry-label">{industry.label}</span>
+              {selectedIndustry === industry.value && (
+                <span className="check-icon">✓</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* STEP 3: BRAND & REQUIREMENTS */}
+      <section className="generation-section">
+        <h3>Step 3: Brand & Additional Requirements</h3>
+        <div className="form-row">
+          <div className="form-field">
+            <label>Brand ID</label>
+            <input
+              type="text"
+              value={brandId}
+              onChange={(e) => setBrandId(e.target.value)}
+              placeholder="e.g., acme-corp"
+            />
+          </div>
+          <div className="form-field full-width">
+            <label>Additional Requirements (Optional)</label>
+            <textarea
+              value={requirements}
+              onChange={(e) => setRequirements(e.target.value)}
+              placeholder="e.g., Include a call-to-action button, Use dark theme, Add company tagline..."
+              rows="3"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* GENERATE BUTTON */}
+      <div className="action-section">
+        <button
+          onClick={generateTemplate}
+          disabled={loading || !brandId}
+          className="generate-btn"
+        >
+          {loading ? '⏳ Generating...' : '✨ Generate Template'}
+        </button>
+      </div>
+
+      {/* ERROR */}
+      {error && (
+        <div className="error-message">
+          <strong>❌ Error:</strong> {error}
+        </div>
+      )}
+
+      {/* GENERATED TEMPLATE */}
+      {template && (
+        <section className="template-result">
+          <div className="result-header">
+            <h3>✅ Generated Template</h3>
+            <div className="result-badges">
+              {template.ollama_powered ? (
+                <span className="badge badge-ai">⚡ Ollama AI</span>
+              ) : (
+                <span className="badge badge-fallback">🔮 Smart Generation</span>
+              )}
+              <span className={`badge badge-${template.compliance_score >= 80 ? 'success' : 'warning'}`}>
+                {template.compliance_score}% Compliant
+              </span>
+            </div>
+          </div>
+
+          {/* TEMPLATE INFO */}
+          <div className="template-info">
+            <div className="info-row">
+              <div className="info-item">
+                <span className="label">Template ID:</span>
+                <span className="value">{template.template_id}</span>
+              </div>
+              <div className="info-item">
+                <span className="label">Type:</span>
+                <span className="value">{TEMPLATE_TYPES[template.template_type]?.name || template.template_type}</span>
+              </div>
+              <div className="info-item">
+                <span className="label">Industry:</span>
+                <span className="value">{INDUSTRIES.find(i => i.value === template.industry)?.label || template.industry}</span>
+              </div>
+              <div className="info-item">
+                <span className="label">Elements:</span>
+                <span className="value">{template.elements?.length || 0}</span>
+              </div>
+            </div>
+
+            {template.metadata && (
+              <div className="metadata-section">
+                <h4>📋 Template Details</h4>
+                <p><strong>Name:</strong> {template.metadata.template_name}</p>
+                <p><strong>Description:</strong> {template.metadata.description}</p>
+                {template.metadata.color_scheme && (
+                  <div className="color-scheme">
+                    <strong>Colors:</strong>
+                    {template.metadata.color_scheme.map((color, i) => (
+                      <span
+                        key={i}
+                        className="color-swatch"
+                        style={{ backgroundColor: color }}
+                        title={color}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* VISUAL PREVIEW OF ELEMENTS */}
+          {template.elements && template.elements.length > 0 && (
+            <div className="elements-preview">
+              <h4>🎨 Design Elements ({template.elements.length})</h4>
+              <div className="elements-grid">
+                {template.elements.map((element, i) => (
+                  <div key={i} className="element-card">
+                    <div className="element-header">
+                      <span className="element-type">{element.element_type}</span>
+                      <span className="element-id">#{element.element_id}</span>
+                    </div>
+                    <div className="element-props">
+                      {element.properties?.color && (
+                        <div className="prop">
+                          <span className="color-preview" style={{ backgroundColor: element.properties.color }} />
+                          <span>{element.properties.color}</span>
+                        </div>
+                      )}
+                      {element.properties?.font_family && (
+                        <div className="prop">
+                          <strong>Font:</strong> {element.properties.font_family}
+                        </div>
+                      )}
+                      {element.properties?.font_size && (
+                        <div className="prop">
+                          <strong>Size:</strong> {element.properties.font_size}px
+                        </div>
+                      )}
+                      {element.properties?.width && element.properties?.height && (
+                        <div className="prop">
+                          <strong>Dimensions:</strong> {element.properties.width}x{element.properties.height}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ACTIONS */}
+          <div className="template-actions">
+            <button onClick={useTemplate} disabled={applyingTemplate} className="btn-primary">
+              {applyingTemplate ? '⏳ Applying...' : '✅ Use This Template'}
+            </button>
+            <button onClick={downloadJSON} className="btn-secondary">
+              💾 Download JSON
+            </button>
+          </div>
+
+          {template.status === 'needs_review' && (
+            <div className="warning-box">
+              ⚠️ <strong>Needs Review:</strong> This template may need adjustments to fully comply with brand guidelines.
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,19 @@
+{
+  "id": "brand-compliance",
+  "name": "Brand Compliance Checker",
+  "version": "1.0.0",
+  "manifestVersion": 1,
+  "requirements": {
+    "apps": ["Express"]
+  },
+  "entryPoints": [
+    {
+      "type": "panel",
+      "id": "panel1",
+      "label": {
+        "default": "Brand Compliance"
+      },
+      "main": "index.html"
+    }
+  ]
+}
